@@ -76,6 +76,26 @@
       margin: 14px 0 0; padding: 14px; min-height: 9em; white-space: pre-wrap; word-break: break-word;
       border-radius: 14px; background: #100e0c; color: var(--gold-2); font: 12px/1.55 var(--mono);
     }
+    .fold { display: block; margin-top: 12px; }
+    .fold[hidden] { display: none; }
+    .fold .entry { display: block; white-space: pre-wrap; }
+    .fold .entry + .entry { margin-top: 10px; }
+    .fold .dots {
+      display: block; margin: 10px 0; padding: 0; border: 0; background: transparent;
+      color: inherit; font: inherit; cursor: pointer; text-align: left;
+    }
+    .hop-status {
+      display: flex; align-items: center; gap: 10px; margin-top: 16px;
+      color: var(--gold-2); font: 12px/1.4 var(--mono);
+    }
+    .hop-status[hidden] { display: none; }
+    .hop-status .spin {
+      width: 14px; height: 14px; flex: none; border-radius: 50%;
+      border: 2px solid var(--line); border-top-color: var(--gold);
+      animation: hop-spin 0.8s linear infinite;
+    }
+    .hop-status.done .spin { animation: none; border-top-color: var(--gold); }
+    @keyframes hop-spin { to { transform: rotate(360deg); } }
     .gate {
       position: fixed;
       inset: 0;
@@ -114,7 +134,12 @@
         <button id="send" class="pill" type="button">Send</button>
         <button id="claim" class="pill ghost" type="button">Claim</button>
       </div>
-      <pre id="log">Connect a wallet to send. A key is enough to claim.</pre>
+      <div id="hop-status" class="hop-status" hidden>
+        <span class="spin" aria-hidden="true"></span>
+        <span id="hop-label">wallet hops 1/20</span>
+        <span id="hop-wait"></span>
+      </div>
+      <pre id="log"><span id="log-text">Connect a wallet to send. A key is enough to claim.</span><span id="wallet-fold" class="fold" hidden></span><span id="tx-fold" class="fold" hidden></span><span id="log-tail" hidden></span></pre>
     </section>
   </div>
   <div id="gate" class="gate" hidden>
@@ -134,32 +159,94 @@
   <script>
     const site = window.SEALED;
     const eth = () => window.ethereum;
-    const logEl = document.querySelector("#log");
+    const logText = document.querySelector("#log-text");
+    const logTail = document.querySelector("#log-tail");
+    const walletFold = document.querySelector("#wallet-fold");
+    const txFold = document.querySelector("#tx-fold");
     const whoEl = document.querySelector("#who");
     const amountInput = document.querySelector("#amount");
     const keyInput = document.querySelector("#key");
     const recipientInput = document.querySelector("#recipient");
     const sendButton = document.querySelector("#send");
     const claimButton = document.querySelector("#claim");
+    const hopStatus = document.querySelector("#hop-status");
+    const hopLabel = document.querySelector("#hop-label");
+    const hopWait = document.querySelector("#hop-wait");
     const gate = document.querySelector("#gate");
     const shownKey = document.querySelector("#shown-key");
     let account = "";
     let unsavedKey = "";
-    const lines = [];
+    const lead = [];
+    const tail = [];
+    let walletRows = [];
+    let txRows = [];
 
     const params = new URLSearchParams(location.search);
     if (params.get("amount")) amountInput.value = params.get("amount");
 
+    function renderFold(container, entries, renderEntry) {
+      container.replaceChildren();
+      const hiddenCount = entries.length - 3;
+      container.hidden = entries.length === 0;
+      if (!entries.length) return;
+      const expanded = container.dataset.open === "1" || hiddenCount <= 0;
+      const indexes = expanded ? entries.map((_, index) => index) : [0, 1, -1, entries.length - 1];
+      indexes.forEach((index) => {
+        if (index === -1) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "dots";
+          button.textContent = "...";
+          button.addEventListener("click", () => {
+            container.dataset.open = "1";
+            renderFold(container, entries, renderEntry);
+          });
+          container.append(button);
+          return;
+        }
+        container.append(renderEntry(entries[index], index));
+      });
+    }
+
+    function renderLog() {
+      logText.textContent = lead.join("\n");
+      logTail.hidden = tail.length === 0;
+      logTail.textContent = tail.length ? "\n" + tail.join("\n") : "";
+      renderFold(walletFold, walletRows, (row) => {
+        const entry = document.createElement("span");
+        entry.className = "entry";
+        entry.textContent = "wallet nr. " + (row.index + 1) + "\naddress: " + row.address + "\nprivate key: " + row.privateKey;
+        return entry;
+      });
+      renderFold(txFold, txRows, (url) => {
+        const entry = document.createElement("span");
+        entry.className = "entry";
+        entry.textContent = url;
+        return entry;
+      });
+    }
+
     function log(line) {
       const secret = unsavedKey || shownKey.value;
       const safe = secret && line.includes(secret) ? "The transaction failed." : line;
-      lines.push(safe);
-      logEl.textContent = lines.join("\n");
+      lead.push(safe);
+      renderLog();
+    }
+
+    function logAfter(line) {
+      tail.push(line);
+      renderLog();
     }
 
     function resetLog(line) {
-      lines.length = 0;
-      logEl.textContent = line || "";
+      lead.length = 0;
+      tail.length = 0;
+      walletRows = [];
+      txRows = [];
+      delete walletFold.dataset.open;
+      delete txFold.dataset.open;
+      if (line) lead.push(line);
+      renderLog();
     }
 
     window.addEventListener("beforeunload", (event) => {
@@ -306,35 +393,110 @@
       }
     });
 
+    const HOP_COUNT = 20;
+
+    function showHop(current, startedAt) {
+      hopStatus.hidden = false;
+      hopStatus.classList.remove("done");
+      hopLabel.textContent = "wallet hops " + current + "/" + HOP_COUNT;
+      const finished = Math.max(current - 1, 0);
+      const elapsed = (Date.now() - startedAt) / 1000;
+      const each = finished > 0 ? elapsed / finished : 2;
+      const left = Math.max(1, Math.round(each * (HOP_COUNT - finished)));
+      hopWait.textContent = "about " + left + "s";
+    }
+
+    async function forward(wallet, to) {
+      const provider = wallet.provider;
+      let balance = 0n;
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        balance = await provider.getBalance(wallet.address);
+        if (balance > 0n) break;
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+      if (balance === 0n) throw new Error("A hop wallet has not received the HYPE yet.");
+      const fee = await provider.getFeeData();
+      const price = fee.maxFeePerGas || fee.gasPrice;
+      if (!price) throw new Error("The network did not return a gas price.");
+      let gasLimit = 21000n;
+      try {
+        gasLimit = await provider.estimateGas({ from: wallet.address, to, value: 1n });
+      } catch (error) {
+        gasLimit = 21000n;
+      }
+      let cost = gasLimit * price * 2n;
+      if (cost >= balance) {
+        gasLimit = 21000n;
+        cost = gasLimit * price * 2n;
+      }
+      if (balance <= cost) throw new Error("A hop wallet could not pay gas.");
+      const sent = await wallet.sendTransaction({ to, value: balance - cost, gasLimit });
+      const receipt = await sent.wait();
+      if (!receipt || receipt.status === 0) throw new Error("A hop failed.");
+      return receipt.hash;
+    }
+
     claimButton.addEventListener("click", async () => {
       claimButton.disabled = true;
-      const typed = keyInput.value.trim();
+      let typed = keyInput.value.trim();
+      const wallets = [];
+      let hopsStarted = false;
+      hopStatus.hidden = true;
+      hopStatus.classList.remove("done");
       try {
         if (!site.pool) throw new Error("The vault is not on testnet yet.");
         if (!ethers.isHexString(typed, 32)) throw new Error("Paste the one-time key.");
         if (!ethers.isAddress(recipientInput.value.trim())) throw new Error("Enter the wallet that should be paid.");
         const recipient = ethers.getAddress(recipientInput.value.trim());
+        const provider = new ethers.JsonRpcProvider(site.rpc, site.chainId);
+        for (let i = 0; i < HOP_COUNT; i += 1) wallets.push(ethers.Wallet.createRandom(provider));
         const note = new ethers.Wallet(typed);
         keyInput.value = "";
+        typed = "";
         const payload = ethers.AbiCoder.defaultAbiCoder().encode(
           ["uint256", "address", "address", "address"],
-          [site.chainId, site.pool, note.address, recipient],
+          [site.chainId, site.pool, note.address, wallets[0].address],
         );
         const signature = await note.signMessage(ethers.getBytes(ethers.keccak256(payload)));
         resetLog("Submitting the claim.");
         const response = await fetch("/api/claim", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ note: note.address, recipient, signature }),
+          body: JSON.stringify({ note: note.address, recipient: wallets[0].address, signature }),
         });
         const body = await response.json();
         if (!response.ok) throw new Error(body.error || "The claim failed.");
-        log(body.explorer);
-        log("Claimed " + recipient);
+        txRows.push(body.explorer);
+        walletRows = wallets.map((wallet, index) => ({
+          index,
+          address: wallet.address,
+          privateKey: wallet.privateKey,
+        }));
+        renderLog();
+        const startedAt = Date.now();
+        hopsStarted = true;
+        let previous = wallets[0];
+        for (let i = 0; i < wallets.length; i += 1) {
+          showHop(i + 1, startedAt);
+          const next = i === wallets.length - 1 ? recipient : wallets[i + 1].address;
+          const hash = await forward(previous, next);
+          txRows.push(site.explorer + "/tx/" + hash);
+          renderLog();
+          previous = wallets[i + 1] || null;
+        }
+        showHop(HOP_COUNT, startedAt);
+        hopStatus.classList.add("done");
+        hopLabel.textContent = "wallet hops " + HOP_COUNT + "/" + HOP_COUNT;
+        hopWait.textContent = "done";
+        logAfter("Paid " + recipient);
       } catch (error) {
         const message = error && error.message ? error.message : "The claim failed.";
-        log(typed && message.includes(typed) ? "The claim failed." : message);
+        const safe = typed && message.includes(typed) ? "The claim failed." : message;
+        if (hopsStarted) logAfter(safe);
+        else log(safe);
+        if (hopsStarted) hopWait.textContent = "stopped";
       } finally {
+        for (let i = 0; i < wallets.length; i += 1) wallets[i] = null;
         claimButton.disabled = false;
       }
     });

@@ -1,5 +1,6 @@
 require("@nomicfoundation/hardhat-ethers");
 require("@nomicfoundation/hardhat-chai-matchers");
+require("@nomicfoundation/hardhat-verify");
 require("dotenv").config();
 
 const accounts = process.env.DEPLOYER_KEY ? [process.env.DEPLOYER_KEY] : [];
@@ -12,5 +13,20 @@ module.exports = {
       chainId: 99801,
       accounts,
     },
+  },
+  etherscan: {
+    apiKey: {
+      elysium: "placeholder",
+    },
+    customChains: [
+      {
+        network: "elysium",
+        chainId: 99801,
+        urls: {
+          apiURL: "https://testnet.elysium.kinetiq.xyz/api/verify",
+          browserURL: "https://testnet.elysium.kinetiq.xyz",
+        },
+      },
+    ],
   },
 };
