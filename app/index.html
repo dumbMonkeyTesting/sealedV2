@@ -84,6 +84,7 @@
       display: block; margin: 10px 0; padding: 0; border: 0; background: transparent;
       color: inherit; font: inherit; cursor: pointer; text-align: left;
     }
+    .fold .dots.back { text-decoration: underline; }
     .hop-status {
       display: flex; align-items: center; gap: 10px; margin-top: 16px;
       color: var(--gold-2); font: 12px/1.4 var(--mono);
@@ -130,6 +131,8 @@
       <input id="key" autocomplete="off" spellcheck="false" placeholder="Paste the key to claim" />
       <label for="recipient">PAY THIS WALLET</label>
       <input id="recipient" autocomplete="off" spellcheck="false" placeholder="Any address" />
+      <label for="hops">HOP WALLETS</label>
+      <input id="hops" inputmode="numeric" autocomplete="off" spellcheck="false" value="20" />
       <div class="actions">
         <button id="send" class="pill" type="button">Send</button>
         <button id="claim" class="pill ghost" type="button">Claim</button>
@@ -167,6 +170,7 @@
     const amountInput = document.querySelector("#amount");
     const keyInput = document.querySelector("#key");
     const recipientInput = document.querySelector("#recipient");
+    const hopInput = document.querySelector("#hops");
     const sendButton = document.querySelector("#send");
     const claimButton = document.querySelector("#claim");
     const hopStatus = document.querySelector("#hop-status");
@@ -189,16 +193,19 @@
       const hiddenCount = entries.length - 3;
       container.hidden = entries.length === 0;
       if (!entries.length) return;
-      const expanded = container.dataset.open === "1" || hiddenCount <= 0;
-      const indexes = expanded ? entries.map((_, index) => index) : [0, 1, -1, entries.length - 1];
+      const expanded = container.dataset.open === "1";
+      const indexes = !expanded || hiddenCount <= 0
+        ? (hiddenCount <= 0 ? entries.map((_, index) => index) : [0, 1, -1, entries.length - 1])
+        : [0, 1, -1].concat(entries.map((_, index) => index).slice(2));
       indexes.forEach((index) => {
         if (index === -1) {
           const button = document.createElement("button");
           button.type = "button";
-          button.className = "dots";
-          button.textContent = "...";
+          button.className = expanded ? "dots back" : "dots";
+          button.textContent = expanded ? "collapse back" : "...";
           button.addEventListener("click", () => {
-            container.dataset.open = "1";
+            if (expanded) delete container.dataset.open;
+            else container.dataset.open = "1";
             renderFold(container, entries, renderEntry);
           });
           container.append(button);
@@ -393,20 +400,33 @@
       }
     });
 
-    const HOP_COUNT = 20;
+    function hopCount() {
+      const raw = hopInput.value.trim();
+      if (!/^\d+$/.test(raw)) throw new Error("Enter how many hop wallets to use.");
+      const count = Number(raw);
+      if (count < 1 || count > 200) throw new Error("Use between 1 and 200 hop wallets.");
+      return count;
+    }
 
-    function showHop(current, startedAt) {
+    function showHop(current, total, startedAt) {
       hopStatus.hidden = false;
       hopStatus.classList.remove("done");
-      hopLabel.textContent = "wallet hops " + current + "/" + HOP_COUNT;
+      hopLabel.textContent = "wallet hops " + current + "/" + total;
       const finished = Math.max(current - 1, 0);
       const elapsed = (Date.now() - startedAt) / 1000;
       const each = finished > 0 ? elapsed / finished : 2;
-      const left = Math.max(1, Math.round(each * (HOP_COUNT - finished)));
+      const left = Math.max(1, Math.round(each * (total - finished)));
       hopWait.textContent = "about " + left + "s";
     }
 
-    async function forward(wallet, to) {
+    async function hopGasCost(provider) {
+      const fee = await provider.getFeeData();
+      const price = fee.maxFeePerGas || fee.gasPrice;
+      if (!price) throw new Error("The network did not return a gas price.");
+      return 21000n * price * 2n;
+    }
+
+    async function forward(wallet, to, cost) {
       const provider = wallet.provider;
       let balance = 0n;
       for (let attempt = 0; attempt < 20; attempt += 1) {
@@ -415,22 +435,8 @@
         await new Promise((resolve) => setTimeout(resolve, 500));
       }
       if (balance === 0n) throw new Error("A hop wallet has not received the HYPE yet.");
-      const fee = await provider.getFeeData();
-      const price = fee.maxFeePerGas || fee.gasPrice;
-      if (!price) throw new Error("The network did not return a gas price.");
-      let gasLimit = 21000n;
-      try {
-        gasLimit = await provider.estimateGas({ from: wallet.address, to, value: 1n });
-      } catch (error) {
-        gasLimit = 21000n;
-      }
-      let cost = gasLimit * price * 2n;
-      if (cost >= balance) {
-        gasLimit = 21000n;
-        cost = gasLimit * price * 2n;
-      }
       if (balance <= cost) throw new Error("A hop wallet could not pay gas.");
-      const sent = await wallet.sendTransaction({ to, value: balance - cost, gasLimit });
+      const sent = await wallet.sendTransaction({ to, value: balance - cost, gasLimit: 21000n });
       const receipt = await sent.wait();
       if (!receipt || receipt.status === 0) throw new Error("A hop failed.");
       return receipt.hash;
@@ -447,10 +453,21 @@
         if (!site.pool) throw new Error("The vault is not on testnet yet.");
         if (!ethers.isHexString(typed, 32)) throw new Error("Paste the one-time key.");
         if (!ethers.isAddress(recipientInput.value.trim())) throw new Error("Enter the wallet that should be paid.");
+        const hops = hopCount();
         const recipient = ethers.getAddress(recipientInput.value.trim());
         const provider = new ethers.JsonRpcProvider(site.rpc, site.chainId);
-        for (let i = 0; i < HOP_COUNT; i += 1) wallets.push(ethers.Wallet.createRandom(provider));
         const note = new ethers.Wallet(typed);
+        const pool = new ethers.Contract(site.pool, [
+          "function notes(address) view returns (uint128 payout, uint128 reserve, bool exists, bool claimed)",
+        ], provider);
+        const stored = await pool.notes(note.address);
+        if (!stored.exists || stored.claimed) throw new Error("That key has no open deposit.");
+        const cost = await hopGasCost(provider);
+        const needed = cost * BigInt(hops);
+        if (stored.payout <= needed) {
+          throw new Error("Not enough HYPE for " + hops + " hops. This deposit has " + ethers.formatEther(stored.payout) + " HYPE, and the hops need about " + ethers.formatEther(needed) + " HYPE for gas.");
+        }
+        for (let i = 0; i < hops; i += 1) wallets.push(ethers.Wallet.createRandom(provider));
         keyInput.value = "";
         typed = "";
         const payload = ethers.AbiCoder.defaultAbiCoder().encode(
@@ -477,16 +494,16 @@
         hopsStarted = true;
         let previous = wallets[0];
         for (let i = 0; i < wallets.length; i += 1) {
-          showHop(i + 1, startedAt);
+          showHop(i + 1, hops, startedAt);
           const next = i === wallets.length - 1 ? recipient : wallets[i + 1].address;
-          const hash = await forward(previous, next);
+          const hash = await forward(previous, next, cost);
           txRows.push(site.explorer + "/tx/" + hash);
           renderLog();
           previous = wallets[i + 1] || null;
         }
-        showHop(HOP_COUNT, startedAt);
+        showHop(hops, hops, startedAt);
         hopStatus.classList.add("done");
-        hopLabel.textContent = "wallet hops " + HOP_COUNT + "/" + HOP_COUNT;
+        hopLabel.textContent = "wallet hops " + hops + "/" + hops;
         hopWait.textContent = "done";
         logAfter("Paid " + recipient);
       } catch (error) {
