@@ -1,0 +1,14 @@
+{
+  "pool": "0x1515471CE9B3B57D61EAA641D9d0C8F608899b58",
+  "feeRecipient": "0x630003591c5A336D5b0c3c08affac7a37b4f1637",
+  "chainId": 99801,
+  "rpc": "https://testnet-rpc.elysium.kinetiq.xyz",
+  "explorer": "https://testnet.elysium.kinetiq.xyz",
+  "hypePerUsd": "15625000000000000",
+  "hypeUsd": 64,
+  "claimGasReserve": "200000000000000",
+  "proof": {
+    "deposit": "",
+    "claim": ""
+  }
+}

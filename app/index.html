@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>sealed · app</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --void: #14110e;
+      --line: #3d342b;
+      --ink: #f6f0e6;
+      --mute: #a89884;
+      --dim: #6f6256;
+      --gold: #e4b15a;
+      --gold-2: #f0cb86;
+      --plum: #c98ad4;
+      --glow: rgba(228, 177, 90, 0.18);
+      --sans: "Avenir Next", "Segoe UI", sans-serif;
+      --mono: "IBM Plex Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(900px 480px at 80% -10%, rgba(201, 138, 212, 0.16), transparent 60%),
+        radial-gradient(700px 420px at -10% 20%, rgba(228, 177, 90, 0.1), transparent 55%),
+        var(--void);
+      color: var(--ink);
+      font: 16px/1.5 var(--sans);
+    }
+    a { color: var(--gold-2); text-decoration: none; }
+    a:hover { color: var(--ink); }
+    .wrap { width: min(720px, calc(100% - 40px)); margin: 0 auto; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 22px 0 8px; }
+    .mark { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 650; letter-spacing: -0.03em; }
+    .mark svg {
+      width: 26px; height: 26px; display: block; flex: none; border-radius: 7px;
+      box-shadow: 0 0 0 4px var(--glow);
+    }
+    nav { display: flex; align-items: center; gap: 22px; }
+    nav a:not(.pill) { color: var(--mute); font-size: 14px; }
+    h1 { margin: 28px 0 0; font-size: clamp(40px, 6vw, 64px); line-height: 0.96; letter-spacing: -0.045em; font-weight: 650; }
+    h1 em { font-style: normal; color: var(--plum); }
+    .sub { color: var(--mute); max-width: 52ch; margin: 16px 0 22px; }
+    .panel {
+      padding: 22px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(43, 36, 28, 0.92), rgba(28, 23, 19, 0.94));
+    }
+    .who { margin: 0 0 16px; color: var(--mute); font-family: var(--mono); font-size: 13px; word-break: break-all; }
+    label { display: block; color: var(--dim); font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; margin: 12px 0 6px; }
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #18140f;
+      color: var(--ink);
+      font: 16px/1.3 var(--mono);
+    }
+    .actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; border: 0; border-radius: 999px;
+      background: var(--gold); color: #24180b; font: inherit; font-weight: 650;
+      padding: 10px 16px; cursor: pointer;
+    }
+    .pill:hover { background: var(--gold-2); color: #24180b; }
+    .pill:disabled { opacity: 0.55; cursor: default; }
+    .pill.ghost { background: transparent; color: var(--gold-2); border: 1px solid var(--gold); }
+    .pill.ghost:hover { background: rgba(228, 177, 90, 0.12); color: var(--ink); }
+    pre {
+      margin: 14px 0 0; padding: 14px; min-height: 9em; white-space: pre-wrap; word-break: break-word;
+      border-radius: 14px; background: #100e0c; color: var(--gold-2); font: 12px/1.55 var(--mono);
+    }
+    .gate {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(12, 9, 7, 0.78);
+    }
+    .gate[hidden] { display: none; }
+    .gate .panel { width: min(560px, 100%); }
+    .gate h2 { margin: 0; font-size: 32px; letter-spacing: -0.04em; }
+    .gate .sub { margin: 12px 0 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="mark" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="sealGrad" x1="1" y1="0" x2="31" y2="32" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f0cb86"/><stop offset="0.46" stop-color="#e4b15a"/><stop offset="1" stop-color="#c98ad4"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#sealGrad)"/><g fill="none" stroke="#1c1611" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M9.3 16.5V5.1c0-.9.7-1.6 1.6-1.6h10.2c.9 0 1.6.7 1.6 1.6v11.4"/><path d="M4.8 13.9 16 20.2l10.4-6.3V25.1c0 .9-.7 1.6-1.6 1.6H6.4c-.9 0-1.6-.7-1.6-1.6z"/><path stroke-width="1.7" d="M18.7 7.55c0-1.4-1.2-2.15-2.7-2.15-1.85 0-2.85 1-2.85 2.45 0 1.85 5.7.85 5.7 3 0 1.45-1.3 2.5-2.95 2.5-1.75 0-2.75-1-2.8-2.3"/><path stroke-width="1.7" d="M16 4.7v9.35"/></g></svg> sealed</a>
+      <nav>
+        <a href="/">home</a>
+        <button id="connect" class="pill" type="button">Connect wallet</button>
+      </nav>
+    </header>
+    <h1>send it sealed.<br><em>claim it anywhere.</em></h1>
+    <p class="sub">Connect the wallet that holds the HYPE. Enter what they should receive. You pay that amount, the claim gas, and the fee. Save the key before you leave. They paste it here and name any wallet.</p>
+    <section class="panel">
+      <p class="who" id="who">No wallet connected.</p>
+      <label for="amount">HYPE TO SEND</label>
+      <input id="amount" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="0.25" />
+      <label for="key">ONE-TIME KEY</label>
+      <input id="key" autocomplete="off" spellcheck="false" placeholder="Paste the key to claim" />
+      <label for="recipient">PAY THIS WALLET</label>
+      <input id="recipient" autocomplete="off" spellcheck="false" placeholder="Any address" />
+      <div class="actions">
+        <button id="send" class="pill" type="button">Send</button>
+        <button id="claim" class="pill ghost" type="button">Claim</button>
+      </div>
+      <pre id="log">Connect a wallet to send. A key is enough to claim.</pre>
+    </section>
+  </div>
+  <div id="gate" class="gate" hidden>
+    <div class="panel">
+      <h2>save the key</h2>
+      <p class="sub">Do not close this page before you save the key. If you lose it, the HYPE stays in the vault and nobody can claim it.</p>
+      <label for="shown-key">ONE-TIME KEY</label>
+      <input id="shown-key" readonly spellcheck="false" autocomplete="off" />
+      <div class="actions">
+        <button id="copy-key" class="pill" type="button">Copy key</button>
+        <button id="saved-key" class="pill ghost" type="button">I saved the key</button>
+      </div>
+    </div>
+  </div>
+  <script src="/deployment.js"></script>
+  <script src="/vendor/ethers.umd.min.js"></script>
+  <script>
+    const site = window.SEALED;
+    const eth = () => window.ethereum;
+    const logEl = document.querySelector("#log");
+    const whoEl = document.querySelector("#who");
+    const amountInput = document.querySelector("#amount");
+    const keyInput = document.querySelector("#key");
+    const recipientInput = document.querySelector("#recipient");
+    const sendButton = document.querySelector("#send");
+    const claimButton = document.querySelector("#claim");
+    const gate = document.querySelector("#gate");
+    const shownKey = document.querySelector("#shown-key");
+    let account = "";
+    let unsavedKey = "";
+    const lines = [];
+
+    const params = new URLSearchParams(location.search);
+    if (params.get("amount")) amountInput.value = params.get("amount");
+
+    function log(line) {
+      const secret = unsavedKey || shownKey.value;
+      const safe = secret && line.includes(secret) ? "The transaction failed." : line;
+      lines.push(safe);
+      logEl.textContent = lines.join("\n");
+    }
+
+    function resetLog(line) {
+      lines.length = 0;
+      logEl.textContent = line || "";
+    }
+
+    window.addEventListener("beforeunload", (event) => {
+      if (!unsavedKey) return;
+      event.preventDefault();
+      event.returnValue = "";
+    });
+
+    function chainParams() {
+      return {
+        chainId: site.chainIdHex,
+        chainName: "Elysium Testnet",
+        nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
+        rpcUrls: [site.rpc],
+        blockExplorerUrls: [site.explorer],
+      };
+    }
+
+    async function ensureChain() {
+      try {
+        await eth().request({ method: "wallet_switchEthereumChain", params: [{ chainId: site.chainIdHex }] });
+      } catch (error) {
+        if (error && error.code === 4902) {
+          await eth().request({ method: "wallet_addEthereumChain", params: [chainParams()] });
+        } else {
+          throw error;
+        }
+      }
+    }
+
+    async function connect() {
+      if (!eth()) throw new Error("A wallet is required to send.");
+      await ensureChain();
+      const accounts = await eth().request({ method: "eth_requestAccounts" });
+      account = accounts[0];
+      whoEl.textContent = account;
+      document.querySelector("#connect").textContent = account.slice(0, 6) + "…" + account.slice(-4);
+    }
+
+    async function quote(amount) {
+      const response = await fetch("/api/quote?payout=" + encodeURIComponent(amount));
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "The quote failed.");
+      return body;
+    }
+
+    function parseAmount(text) {
+      const trimmed = text.trim();
+      if (!/^\d+(\.\d{1,18})?$/.test(trimmed)) throw new Error("Enter a HYPE amount.");
+      if (Number(trimmed) <= 0) throw new Error("Amount must be greater than zero.");
+      return trimmed;
+    }
+
+    async function refreshNeed() {
+      if (unsavedKey) return;
+      if (!site.pool) {
+        resetLog("The vault is not on testnet yet.");
+        return;
+      }
+      const raw = amountInput.value.trim();
+      if (!raw) return;
+      try {
+        const priced = await quote(parseAmount(raw));
+        resetLog("They receive " + priced.payout + " HYPE. You pay " + priced.total + " HYPE.");
+      } catch (error) {
+        resetLog(error.message);
+      }
+    }
+    amountInput.addEventListener("input", refreshNeed);
+
+    async function waitFor(hash) {
+      for (let attempt = 0; attempt < 40; attempt += 1) {
+        const receipt = await eth().request({ method: "eth_getTransactionReceipt", params: [hash] });
+        if (receipt) return receipt;
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
+      throw new Error("The transaction is still pending.");
+    }
+
+    function reveal(key) {
+      unsavedKey = key;
+      shownKey.value = key;
+      gate.hidden = false;
+      alert("Do not close this page before you save the key. If you lose it, the HYPE stays in the vault and nobody can claim it.");
+    }
+
+    document.querySelector("#copy-key").addEventListener("click", async () => {
+      shownKey.focus();
+      shownKey.select();
+      try {
+        await navigator.clipboard.writeText(shownKey.value);
+      } catch (error) {
+        document.execCommand("copy");
+      }
+    });
+
+    document.querySelector("#saved-key").addEventListener("click", () => {
+      unsavedKey = "";
+      shownKey.value = "";
+      gate.hidden = true;
+    });
+
+    document.querySelector("#connect").addEventListener("click", () => {
+      connect().catch((error) => log(error.message || "The wallet rejected the request."));
+    });
+
+    sendButton.addEventListener("click", async () => {
+      if (unsavedKey) {
+        gate.hidden = false;
+        return;
+      }
+      sendButton.disabled = true;
+      let key = "";
+      try {
+        if (!site.pool) throw new Error("The vault is not on testnet yet.");
+        await connect();
+        const amount = parseAmount(amountInput.value);
+        const priced = await quote(amount);
+        const note = ethers.Wallet.createRandom();
+        key = note.privateKey;
+        const iface = new ethers.Interface(["function deposit(address note) payable"]);
+        const data = iface.encodeFunctionData("deposit", [note.address]);
+        resetLog("Confirm the deposit in your wallet.");
+        const hash = await eth().request({
+          method: "eth_sendTransaction",
+          params: [{ from: account, to: site.pool, value: ethers.toBeHex(ethers.parseEther(priced.total)), data }],
+        });
+        reveal(key);
+        key = "";
+        log(site.explorer + "/tx/" + hash);
+        const receipt = await waitFor(hash);
+        if (receipt.status === "0x0") {
+          unsavedKey = "";
+          shownKey.value = "";
+          gate.hidden = true;
+          throw new Error("The deposit failed. That key was not funded.");
+        }
+        log("Deposit confirmed. Save the key in the window on this page.");
+      } catch (error) {
+        key = "";
+        log(error && error.message ? error.message : "The deposit failed.");
+      } finally {
+        sendButton.disabled = false;
+      }
+    });
+
+    claimButton.addEventListener("click", async () => {
+      claimButton.disabled = true;
+      const typed = keyInput.value.trim();
+      try {
+        if (!site.pool) throw new Error("The vault is not on testnet yet.");
+        if (!ethers.isHexString(typed, 32)) throw new Error("Paste the one-time key.");
+        if (!ethers.isAddress(recipientInput.value.trim())) throw new Error("Enter the wallet that should be paid.");
+        const recipient = ethers.getAddress(recipientInput.value.trim());
+        const note = new ethers.Wallet(typed);
+        keyInput.value = "";
+        const payload = ethers.AbiCoder.defaultAbiCoder().encode(
+          ["uint256", "address", "address", "address"],
+          [site.chainId, site.pool, note.address, recipient],
+        );
+        const signature = await note.signMessage(ethers.getBytes(ethers.keccak256(payload)));
+        resetLog("Submitting the claim.");
+        const response = await fetch("/api/claim", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ note: note.address, recipient, signature }),
+        });
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.error || "The claim failed.");
+        log(body.explorer);
+        log("Claimed " + recipient);
+      } catch (error) {
+        const message = error && error.message ? error.message : "The claim failed.";
+        log(typed && message.includes(typed) ? "The claim failed." : message);
+      } finally {
+        claimButton.disabled = false;
+      }
+    });
+
+    if (eth()) {
+      eth().on && eth().on("accountsChanged", (accounts) => {
+        account = accounts[0] || "";
+        whoEl.textContent = account || "No wallet connected.";
+      });
+    }
+    refreshNeed();
+  </script>
+</body>
+</html>

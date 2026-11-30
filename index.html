@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>sealed · confidential HYPE</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --void: #14110e;
+      --panel: #221c17;
+      --panel-2: #2b241c;
+      --line: #3d342b;
+      --ink: #f6f0e6;
+      --mute: #a89884;
+      --dim: #6f6256;
+      --gold: #e4b15a;
+      --gold-2: #f0cb86;
+      --plum: #c98ad4;
+      --plum-deep: #8d5a98;
+      --glow: rgba(228, 177, 90, 0.18);
+      --sans: "Avenir Next", "Segoe UI", sans-serif;
+      --mono: "IBM Plex Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(900px 480px at 80% -10%, rgba(201, 138, 212, 0.16), transparent 60%),
+        radial-gradient(700px 420px at -10% 20%, rgba(228, 177, 90, 0.1), transparent 55%),
+        var(--void);
+      color: var(--ink);
+      font: 16px/1.5 var(--sans);
+    }
+    a { color: var(--gold-2); text-decoration: none; }
+    a:hover { color: var(--ink); }
+    .wrap { width: min(1080px, calc(100% - 40px)); margin: 0 auto; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 22px 0 8px;
+    }
+    .mark {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      font-weight: 650;
+      letter-spacing: -0.03em;
+    }
+    .mark svg {
+      width: 26px;
+      height: 26px;
+      display: block;
+      flex: none;
+      border-radius: 7px;
+      box-shadow: 0 0 0 4px var(--glow);
+      animation: pulse 2.8s ease-out infinite;
+    }
+    nav { display: flex; align-items: center; gap: 22px; }
+    nav a { color: var(--mute); font-size: 14px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border: 0;
+      border-radius: 999px;
+      background: var(--gold);
+      color: #24180b;
+      font: inherit;
+      font-weight: 650;
+      padding: 10px 16px;
+      cursor: pointer;
+    }
+    .pill:hover { background: var(--gold-2); color: #24180b; }
+    .hero {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 48px;
+      align-items: center;
+      padding: 54px 0 28px;
+      overflow: hidden;
+    }
+    .glyphs { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+    .glyphs span {
+      position: absolute;
+      font-family: var(--mono);
+      font-size: 13px;
+      color: rgba(228, 177, 90, 0.28);
+      animation: drift 14s linear infinite;
+    }
+    .glyphs span:nth-child(3n) { color: rgba(201, 138, 212, 0.32); }
+    h1 {
+      position: relative;
+      z-index: 1;
+      margin: 0;
+      font-size: clamp(40px, 5vw, 64px);
+      line-height: 0.96;
+      letter-spacing: -0.045em;
+      font-weight: 650;
+    }
+    h1 em { font-style: normal; color: var(--plum); }
+    .sub {
+      position: relative;
+      z-index: 1;
+      color: var(--mute);
+      max-width: 46ch;
+      margin: 18px 0 26px;
+    }
+    .panel {
+      position: relative;
+      z-index: 1;
+      background: linear-gradient(180deg, rgba(43, 36, 28, 0.92), rgba(28, 23, 19, 0.94));
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.28);
+    }
+    .panel-h {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px 8px;
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto;
+      gap: 8px;
+      align-items: center;
+      margin: 0 12px;
+      padding: 9px 4px;
+      border-top: 1px solid rgba(61, 52, 43, 0.85);
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--mute);
+    }
+    .row b { color: var(--gold-2); font-weight: 500; text-align: right; }
+    .row i { color: var(--dim); font-style: normal; }
+    section { padding: 28px 0 10px; }
+    h2 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.04em; }
+    .lede { color: var(--mute); max-width: 62ch; margin: 0 0 18px; }
+    .proof { display: grid; gap: 10px; }
+    .tx {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(34, 28, 23, 0.72);
+      color: inherit;
+    }
+    .tx strong { display: block; font-size: 14px; }
+    .tx span { color: var(--mute); font-family: var(--mono); font-size: 12px; }
+    .tag {
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      font-style: normal;
+      color: #24180b;
+      background: var(--gold);
+    }
+    .tag.hidden { color: #2a142e; background: var(--plum); }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .step {
+      min-height: 250px;
+      padding: 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(34, 28, 23, 0.66);
+      overflow: hidden;
+    }
+    .step small { color: var(--gold); font-family: var(--mono); letter-spacing: 0.12em; }
+    .step h3 { margin: 8px 0; letter-spacing: -0.03em; }
+    .step p { color: var(--mute); font-size: 14px; }
+    .stage { height: 54px; position: relative; margin-bottom: 8px; }
+    .coin, .vaultbox, .proofpill {
+      position: absolute;
+      top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      line-height: 1;
+    }
+    .coin {
+      left: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, var(--gold-2), var(--gold) 45%, #8a6230);
+      color: #24180b;
+      font-size: 7px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      animation: coin-in 3.6s ease-in-out infinite;
+    }
+    .vaultbox {
+      left: 86px;
+      width: 78px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--plum);
+      background: rgba(201, 138, 212, 0.12);
+      color: var(--plum);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+    }
+    .proofpill {
+      left: 8px;
+      height: 26px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--plum);
+      color: #2a142e;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      animation: hop 3.6s ease-in-out infinite;
+    }
+    .coin.back { animation-name: coin-back; }
+    .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .fact {
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(34, 28, 23, 0.66);
+    }
+    .fact span { display: block; color: var(--dim); font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; }
+    .fact strong { display: block; margin-top: 8px; font-size: 15px; word-break: break-all; }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .card {
+      padding: 18px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(34, 28, 23, 0.66);
+    }
+    .card h3 { margin: 0 0 8px; }
+    .card p { color: var(--mute); margin: 0; }
+    form.try {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+    label { display: block; color: var(--dim); font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; margin-bottom: 6px; }
+    input {
+      width: 100%;
+      padding: 12px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #18140f;
+      color: var(--ink);
+      font: 16px/1.3 var(--mono);
+    }
+    .ca {
+      display: block;
+      margin: 10px 0 0;
+      color: var(--mute);
+      font-family: var(--mono);
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+    footer { padding: 28px 0 48px; color: var(--dim); font-size: 13px; }
+    @keyframes drift {
+      from { transform: translateY(20px); opacity: 0; }
+      15% { opacity: 1; }
+      to { transform: translateY(-180px); opacity: 0; }
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 var(--glow); }
+      70% { box-shadow: 0 0 0 8px transparent; }
+      100% { box-shadow: 0 0 0 0 transparent; }
+    }
+    @keyframes coin-in {
+      0% { transform: translateX(0); opacity: 0; }
+      12% { opacity: 1; }
+      46% { transform: translateX(70px); opacity: 1; }
+      58% { transform: translateX(82px); opacity: 0; }
+      100% { opacity: 0; }
+    }
+    @keyframes hop {
+      0% { transform: translateX(0); opacity: 0; }
+      16% { opacity: 1; }
+      80% { transform: translateX(120px); opacity: 1; }
+      100% { transform: translateX(140px); opacity: 0; }
+    }
+    @keyframes coin-back {
+      0%, 40% { transform: translateX(90px); opacity: 0; }
+      55% { opacity: 1; }
+      88% { transform: translateX(0); opacity: 1; }
+      100% { opacity: 0; }
+    }
+    @media (max-width: 700px) {
+      .hero, .steps, .facts, .split, form.try { grid-template-columns: 1fr; }
+      .hero { padding-top: 28px; }
+      nav a:not(.pill) { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="mark" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="sealGrad" x1="1" y1="0" x2="31" y2="32" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f0cb86"/><stop offset="0.46" stop-color="#e4b15a"/><stop offset="1" stop-color="#c98ad4"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#sealGrad)"/><g fill="none" stroke="#1c1611" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M9.3 16.5V5.1c0-.9.7-1.6 1.6-1.6h10.2c.9 0 1.6.7 1.6 1.6v11.4"/><path d="M4.8 13.9 16 20.2l10.4-6.3V25.1c0 .9-.7 1.6-1.6 1.6H6.4c-.9 0-1.6-.7-1.6-1.6z"/><path stroke-width="1.7" d="M18.7 7.55c0-1.4-1.2-2.15-2.7-2.15-1.85 0-2.85 1-2.85 2.45 0 1.85 5.7.85 5.7 3 0 1.45-1.3 2.5-2.95 2.5-1.75 0-2.75-1-2.8-2.3"/><path stroke-width="1.7" d="M16 4.7v9.35"/></g></svg> sealed</a>
+      <nav>
+        <a href="#how">how it works</a>
+        <a href="#proof">proof</a>
+        <a class="pill" href="/app">launch app</a>
+      </nav>
+    </header>
+    <a class="ca" id="token-ca" href="/app">vault</a>
+
+    <section class="hero" id="top">
+      <div class="glyphs" id="glyphs"></div>
+      <div>
+        <h1>a transfer lands.<br><em>the link does not.</em></h1>
+        <p class="sub">Sealed locks HYPE in a vault and gives you a one-time key. You pass that key on yourself. Whoever holds it claims the HYPE to any wallet.</p>
+        <a class="pill" href="/app">launch app</a>
+      </div>
+      <div class="panel" aria-hidden="true">
+        <div class="panel-h"><span>VAULT PAYOUTS</span><span>A LATER TRANSACTION</span></div>
+        <div id="ledger"></div>
+      </div>
+    </section>
+
+    <section id="proof">
+      <h2>two transactions</h2>
+      <p class="lede">The vault takes the HYPE from your wallet. A later transaction pays the wallet named with the key. That claim does not name you.</p>
+      <div class="proof" id="proof-list"></div>
+    </section>
+
+    <section id="how">
+      <h2>how it works</h2>
+      <p class="lede">Three moves. Your wallet funds the vault. The key leaves this site only if you send it. Their wallet is paid by the vault.</p>
+      <div class="steps">
+        <article class="step">
+          <div class="stage" aria-hidden="true"><span class="coin">HYPE</span><span class="vaultbox">3af1c9e2</span></div>
+          <small>01</small>
+          <h3>shield</h3>
+          <p>Deposit HYPE. The vault holds it against a new key.</p>
+        </article>
+        <article class="step">
+          <div class="stage" aria-hidden="true"><span class="proofpill">9c04ab</span></div>
+          <small>02</small>
+          <h3>the key</h3>
+          <p>The key is shown once. Copy it and send it yourself.</p>
+        </article>
+        <article class="step">
+          <div class="stage" aria-hidden="true"><span class="vaultbox">e77b04d1</span><span class="coin back">HYPE</span></div>
+          <small>03</small>
+          <h3>claim</h3>
+          <p>They paste the key and name any wallet. The claim gas is already paid.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="live">
+      <h2>on Elysium testnet, right now</h2>
+      <p class="lede">The vault balance is read from the network.</p>
+      <div class="facts">
+        <div class="fact"><span>VAULT HYPE</span><strong id="vault-balance">…</strong></div>
+        <div class="fact"><span>NETWORK</span><strong id="network-name">Elysium testnet</strong></div>
+        <div class="fact"><span>VAULT</span><strong id="vault-address">…</strong></div>
+        <div class="fact"><span>FEE</span><strong id="fee-label">$1</strong></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="split">
+        <article class="card">
+          <h3>the key is the claim</h3>
+          <p>Only the key can sign for a wallet. The vault never learns it, and this site does not keep it.</p>
+        </article>
+        <article class="card">
+          <h3>a separate transaction</h3>
+          <p>The claim is not a transfer from you. The vault pays the address they enter.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="try">
+      <h2>send any amount</h2>
+      <p class="lede">Enter what they should receive. The app adds the claim gas and the fee on top.</p>
+      <form class="try" id="try-form">
+        <div>
+          <label for="amount">HYPE TO SEND</label>
+          <input id="amount" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="0.25" />
+        </div>
+        <button class="pill" type="submit">Launch app</button>
+      </form>
+    </section>
+
+    <footer>
+      <span id="footer-note">Elysium testnet</span>
+    </footer>
+  </div>
+  <script src="/deployment.js"></script>
+  <script>
+    const site = window.SEALED;
+    const short = (value) => value ? value.slice(0, 6) + "…" + value.slice(-4) : "—";
+    const txUrl = (hash) => site.explorer + "/tx/" + hash;
+    const ca = document.querySelector("#token-ca");
+    if (site.pool) {
+      ca.textContent = "vault " + site.pool;
+      ca.href = site.explorer + "/address/" + site.pool;
+    } else {
+      ca.textContent = "vault deploys on Elysium testnet";
+    }
+
+    function proofCard(href, title, detail, tag, hidden) {
+      const link = document.createElement(href ? "a" : "div");
+      link.className = "tx";
+      if (href) link.href = href;
+      const copy = document.createElement("div");
+      const heading = document.createElement("strong");
+      heading.textContent = title;
+      const sub = document.createElement("span");
+      sub.textContent = detail;
+      copy.append(heading, sub);
+      const badge = document.createElement("em");
+      badge.className = hidden ? "tag hidden" : "tag";
+      badge.textContent = tag;
+      link.append(copy, badge);
+      return link;
+    }
+
+    const proofList = document.querySelector("#proof-list");
+    if (site.proof && site.proof.deposit) {
+      proofList.append(proofCard(txUrl(site.proof.deposit), "shield into the vault", short(site.proof.deposit), "your wallet", false));
+    } else {
+      proofList.append(proofCard("", "shield into the vault", "your wallet → vault", "your wallet", false));
+    }
+    if (site.proof && site.proof.claim) {
+      proofList.append(proofCard(txUrl(site.proof.claim), "claim from the vault", short(site.proof.claim), "their wallet", true));
+    } else {
+      proofList.append(proofCard("", "claim from the vault", "vault → their wallet", "their wallet", true));
+    }
+
+    const glyphs = document.querySelector("#glyphs");
+    const alphabet = "0123456789abcdef";
+    for (let i = 0; i < 28; i += 1) {
+      const node = document.createElement("span");
+      node.textContent = alphabet[i % alphabet.length];
+      node.style.left = (8 + (i * 37) % 90) + "%";
+      node.style.top = (10 + (i * 23) % 80) + "%";
+      node.style.animationDelay = (-1 * (i % 9)) + "s";
+      node.style.animationDuration = (11 + (i % 6)) + "s";
+      glyphs.appendChild(node);
+    }
+
+    const ledger = document.querySelector("#ledger");
+    for (const pair of site.ledger) {
+      const row = document.createElement("div");
+      row.className = "row";
+      row.innerHTML = "<span></span><i>→</i><span></span><b></b>";
+      row.children[0].textContent = pair[0];
+      row.children[2].textContent = pair[1];
+      row.children[3].textContent = pair[2];
+      ledger.appendChild(row);
+    }
+
+    document.querySelector("#try-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const amount = document.querySelector("#amount").value.trim();
+      location.href = amount ? "/app?amount=" + encodeURIComponent(amount) : "/app";
+    });
+
+    const balanceEl = document.querySelector("#vault-balance");
+    const vaultEl = document.querySelector("#vault-address");
+    const feeEl = document.querySelector("#fee-label");
+    const footer = document.querySelector("#footer-note");
+    vaultEl.textContent = site.pool ? short(site.pool) : "—";
+    footer.textContent = (site.pool || "vault") + " · " + site.networkLabel;
+    fetch("/api/status").then((response) => response.json()).then((body) => {
+      balanceEl.textContent = body.balance ? body.balance + " HYPE" : "0 HYPE";
+      if (body.feeLabel) feeEl.textContent = body.feeLabel;
+      if (body.pool) {
+        vaultEl.textContent = short(body.pool);
+        ca.textContent = "vault " + body.pool;
+        ca.href = body.explorer + "/address/" + body.pool;
+        footer.textContent = body.pool + " · " + body.network;
+      }
+    }).catch(() => {
+      balanceEl.textContent = "unavailable";
+    });
+  </script>
+</body>
+</html>
