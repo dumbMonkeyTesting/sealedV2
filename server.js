@@ -16,7 +16,7 @@ const abi = [
   "function quote(uint256 payout) view returns (uint256 fee, uint256 reserve, uint256 total)",
   "function claim(address note, address recipient, bytes signature)",
 ];
-const deploymentPath = path.join(__dirname, "deployments", "elysium-testnet.json");
+const deploymentPath = path.join(__dirname, "deployments", "elysium.json");
 const port = Number(process.env.PORT || 8787);
 
 function readDeployment() {
@@ -51,7 +51,7 @@ app.get("/api/status", async (req, res) => {
   const body = {
     pool: deployment && deployment.pool ? deployment.pool : "",
     feeRecipient: config.FEE_RECIPIENT,
-    network: "Elysium testnet",
+    network: "Elysium",
     chainId: config.CHAIN_ID,
     explorer: config.EXPLORER,
     hypeUsd: Number(config.HYPE_USD),

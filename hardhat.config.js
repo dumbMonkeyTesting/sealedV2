@@ -9,8 +9,8 @@ module.exports = {
   solidity: "0.8.24",
   networks: {
     elysium: {
-      url: process.env.ELYSIUM_RPC || "https://testnet-rpc.elysium.kinetiq.xyz",
-      chainId: 99801,
+      url: "https://rpc.elysium.kinetiq.xyz",
+      chainId: 99901,
       accounts,
     },
   },
@@ -21,10 +21,10 @@ module.exports = {
     customChains: [
       {
         network: "elysium",
-        chainId: 99801,
+        chainId: 99901,
         urls: {
-          apiURL: "https://testnet.elysium.kinetiq.xyz/api/verify",
-          browserURL: "https://testnet.elysium.kinetiq.xyz",
+          apiURL: "https://elysium.kinetiq.xyz/api/verify",
+          browserURL: "https://elysium.kinetiq.xyz",
         },
       },
     ],

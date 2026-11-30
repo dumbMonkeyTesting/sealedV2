@@ -16,14 +16,14 @@ function writeDeployment(pool) {
     claimGasReserve: config.CLAIM_GAS_RESERVE.toString(),
     proof: { deposit: "", claim: "" },
   };
-  const jsonPath = path.join(__dirname, "..", "deployments", "elysium-testnet.json");
+  const jsonPath = path.join(__dirname, "..", "deployments", "elysium.json");
   fs.mkdirSync(path.dirname(jsonPath), { recursive: true });
   fs.writeFileSync(jsonPath, JSON.stringify(file, null, 2) + "\n");
   const js = `window.SEALED = ${JSON.stringify({
-    networkName: "Elysium testnet",
-    networkLabel: "Elysium testnet",
+    networkName: "Elysium",
+    networkLabel: "Elysium",
     chainId: file.chainId,
-    chainIdHex: "0x185d9",
+    chainIdHex: "0x1863d",
     rpc: file.rpc,
     explorer: file.explorer,
     pool: file.pool,
@@ -45,8 +45,7 @@ async function main() {
   const [deployer] = await ethers.getSigners();
   const balance = await ethers.provider.getBalance(deployer.address);
   if (balance < ethers.parseEther("0.01")) {
-    writeDeployment("");
-    throw new Error("Deployer " + deployer.address + " needs testnet HYPE. Balance is " + ethers.formatEther(balance) + ".");
+    throw new Error("Deployer " + deployer.address + " needs mainnet HYPE. Balance is " + ethers.formatEther(balance) + ".");
   }
   const Pool = await ethers.getContractFactory("SealedPool");
   const pool = await Pool.deploy(config.FEE_RECIPIENT, config.HYPE_PER_USD, config.CLAIM_GAS_RESERVE);
