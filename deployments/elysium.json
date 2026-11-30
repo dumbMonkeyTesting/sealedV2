@@ -1,5 +1,5 @@
 {
-  "pool": "",
+  "pool": "0x1515471CE9B3B57D61EAA641D9d0C8F608899b58",
   "feeRecipient": "0x630003591c5A336D5b0c3c08affac7a37b4f1637",
   "chainId": 99901,
   "rpc": "https://rpc.elysium.kinetiq.xyz",

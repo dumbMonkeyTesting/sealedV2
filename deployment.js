@@ -5,7 +5,7 @@ window.SEALED = {
   "chainIdHex": "0x1863d",
   "rpc": "https://rpc.elysium.kinetiq.xyz",
   "explorer": "https://elysium.kinetiq.xyz",
-  "pool": "",
+  "pool": "0x1515471CE9B3B57D61EAA641D9d0C8F608899b58",
   "feeRecipient": "0x630003591c5A336D5b0c3c08affac7a37b4f1637",
   "hypeUsd": 64,
   "proof": {
