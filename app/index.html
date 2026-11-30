@@ -258,7 +258,7 @@
     function chainParams() {
       return {
         chainId: site.chainIdHex,
-        chainName: "Elysium Testnet",
+        chainName: "Elysium",
         nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
         rpcUrls: [site.rpc],
         blockExplorerUrls: [site.explorer],
@@ -303,7 +303,7 @@
     async function refreshNeed() {
       if (unsavedKey) return;
       if (!site.pool) {
-        resetLog("The vault is not on testnet yet.");
+        resetLog("The vault is not deployed yet.");
         return;
       }
       const raw = amountInput.value.trim();
@@ -361,7 +361,7 @@
       sendButton.disabled = true;
       let key = "";
       try {
-        if (!site.pool) throw new Error("The vault is not on testnet yet.");
+        if (!site.pool) throw new Error("The vault is not deployed yet.");
         await connect();
         const amount = parseAmount(amountInput.value);
         const priced = await quote(amount);
@@ -444,7 +444,7 @@
       hopStatus.hidden = true;
       hopStatus.classList.remove("done");
       try {
-        if (!site.pool) throw new Error("The vault is not on testnet yet.");
+        if (!site.pool) throw new Error("The vault is not deployed yet.");
         if (!ethers.isHexString(typed, 32)) throw new Error("Paste the one-time key.");
         if (!ethers.isAddress(recipientInput.value.trim())) throw new Error("Enter the wallet that should be paid.");
         const recipient = ethers.getAddress(recipientInput.value.trim());
