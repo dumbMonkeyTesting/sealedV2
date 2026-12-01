@@ -463,25 +463,23 @@
     const vaultEl = document.querySelector("#vault-address");
     const feeEl = document.querySelector("#fee-label");
     const footer = document.querySelector("#footer-note");
-    const montra = "https://montramarkets.xyz/token/0x0000000000000000000000000000000000000000";
-    function showFooter(pool) {
+    const token = "0xd6492391fedee3ed3e63e392ae5399618555c11f";
+    function showFooter() {
       footer.replaceChildren();
-      if (!pool) return;
       const link = document.createElement("a");
-      link.href = montra;
-      link.textContent = pool;
+      link.href = "https://montramarkets.xyz/token/" + token;
+      link.textContent = token;
       footer.append(link);
     }
     vaultEl.textContent = site.pool ? short(site.pool) : "—";
     if (site.pool) vaultEl.href = site.explorer + "/address/" + site.pool + "?tab=contract";
-    showFooter(site.pool);
+    showFooter();
     fetch("/api/status").then((response) => response.json()).then((body) => {
       balanceEl.textContent = body.balance ? body.balance + " HYPE" : "0 HYPE";
       if (body.feeLabel) feeEl.textContent = body.feeLabel;
       if (body.pool) {
         vaultEl.textContent = short(body.pool);
         vaultEl.href = body.explorer + "/address/" + body.pool + "?tab=contract";
-        showFooter(body.pool);
       }
     }).catch(() => {
       balanceEl.textContent = "unavailable";
